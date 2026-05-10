@@ -1,24 +1,46 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+import { useEffect } from 'react';
+import { Stack, router } from 'expo-router';
+import { AuthProvider, useAuth } from '../context/AuthContext';
+import { View, ActivityIndicator } from 'react-native';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
+function RootNavigator() {
+    const { user, loading } = useAuth();
 
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+    useEffect(() => {
+        if (!loading) {
+            if (user) {
+                router.replace('/(tabs)');
+            } else {
+                router.replace('/(auth)/login');
+            }
+        }
+    }, [user, loading]);
 
-export default function RootLayout() {
-  const colorScheme = useColorScheme();
+    if (loading) {
+        return (
+            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                <ActivityIndicator size="large" color="#ee4d2d" />
+            </View>
+        );
+    }
 
-  return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
-  );
+    return (
+        <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="(auth)" />
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="product/[id]" />
+            <Stack.Screen name="cart" />
+            <Stack.Screen name="cart-checkout" />
+            <Stack.Screen name="notifications" />
+            <Stack.Screen name="edit-profile" />
+        </Stack>
+    );
+}
+
+export default function Layout() {
+    return (
+        <AuthProvider>
+            <RootNavigator />
+        </AuthProvider>
+    );
 }
